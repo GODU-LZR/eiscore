@@ -1,12 +1,15 @@
 import { createBrainScene } from './reference-brain-scene.js'
 import { createBrainPhase } from './brain-phase.js'
+import { createBrainProgressPanel } from './brain-progress-panel.js'
 
 // Selectors are the installed DSH 0.1.2-rc.1 conversation contract. If unavailable,
 // leave the original conversation visible rather than masking an unknown layout.
 const STOP = 'button[aria-label="停止生成"],button[aria-label="Stop generating"]'
+
 export function createBrainStage(host) {
   const scene = createBrainScene(host)
   if (!scene.ready) return () => scene.dispose()
+  const progress = createBrainProgressPanel(host)
   let root
   let scheduled = 0
   let watched = []
@@ -34,6 +37,7 @@ export function createBrainStage(host) {
   const phase = createBrainPhase(next => {
     host.dataset.brainPhase = next
     scene.setMode(next)
+    progress.setPhase(next)
     root?.toggleAttribute('data-knowledge-brain-active', next === 'thinking')
   })
   const clearRoot = () => {
@@ -93,6 +97,7 @@ export function createBrainStage(host) {
   measure()
   return () => {
     phase.dispose()
+    progress.dispose()
     cancelAnimationFrame(scheduled)
     observer.disconnect()
     resize.disconnect()
