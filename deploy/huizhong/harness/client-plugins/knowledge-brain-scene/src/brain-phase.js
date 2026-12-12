@@ -7,13 +7,18 @@ export function createBrainPhase(onPhase, clock = globalThis) {
   return {
     update(next) {
       if (next === previous) return
-      const wasThinking = previous === 'thinking'
+      const wasGenerating = previous === 'thinking' || previous === 'answering'
       previous = next
       clock.clearTimeout(timer)
-      if (wasThinking && next === 'idle') {
+      if (wasGenerating && next === 'idle') {
         show('settling')
-        timer = clock.setTimeout(() => show('idle'), 680)
+        timer = clock.setTimeout(() => show('idle'), 1000)
       } else show(next)
+    },
+    reset(next = 'idle') {
+      clock.clearTimeout(timer)
+      previous = next
+      show(next)
     },
     dispose() { clock.clearTimeout(timer) }
   }

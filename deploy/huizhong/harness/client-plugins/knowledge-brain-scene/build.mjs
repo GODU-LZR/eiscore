@@ -122,7 +122,7 @@ ${source}
       updateMemoryVisibility(true)
       updateNeuralVisible(true)
       nativeRender()
-    } else if (next === 'hero' || next === 'settling') {
+    } else if (next === 'hero' || next === 'answering' || next === 'settling') {
       renderSuspended = false
       updateGrid(true)
       updateMemoryVisibility(true)
