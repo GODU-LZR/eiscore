@@ -16,4 +16,10 @@
 
 发布仅允许原子替换实际挂载 `knowledge-harness/client-plugins/knowledge-brain-scene/lib/client.js`；持 `.huizong-deploy.lock`，完整备份当前 release 和 knowledge-harness，只重建 knowledge-web。其他文件、配置、镜像、挂载及容器身份须校验不变；失败恢复旧 bundle 并重建同一服务。数据库、知识文件、官网、认证、普通/闪念 Harness 和其他企业不在发布范围。
 
-停靠修复发布及真实流式复验状态将在完成后追加。Git 任务分支是否推送与远端 bundle 是否部署分别记录。
+## 发布与真实流式验收结果
+
+停靠修复提交 `3786711db87ac4b0dae2602693dfd959346a6386` 已部署，实际 bundle SHA256 为 `0c401d1db50253d6f1595c6b936cde74917b86dfb83e4e2a8cc6d0b3a77a7eb6`。仅 knowledge-web 容器从 `48c23f257bf2` 更换为 `41ee1331014c`。完整回退目录为 `/opt/huizong-eiscore/backups/releases/pre-brain-docking-20261213T010144Z-3786711d`，含 release、knowledge-harness 和 verification.json。其他容器身份、受保护配置、非目标知识文件及完整 Web release 哈希未变；匿名知识库入口仍为 401。
+
+管理员真实模型对话已完成验收。大脑思考区约 680×360，正文阶段稳定为 224×112、top=130；正文滚动区从 242 开始，长回答持续滚动不再把大脑移出屏幕，输入框正常。普通动画偏好下记录到 opacity 从 1 逐步降低至 0，CSS 淡出时长 1s；状态采样在 1067ms 后回到 idle（受浏览器调度影响）。完成后 dock=false、slot=0，正文与输入框仍可见。测试暂时覆盖了浏览器的减少动态效果偏好，验收后已恢复默认，并清理全部临时诊断。遵循系统减少动态效果偏好时不播放过渡。
+
+测试只发送通用数学问题，没有调用知识工具或操作业务数据。真实知识检索链路既有的 capability 错误未纳入本次修复，因此本次是界面生命周期验收，不代表知识检索功能验收。子代理只读复核最终 diff，未发现新的发布阻断项。Git 任务分支是否推送与远端 bundle 是否部署分别记录。
