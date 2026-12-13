@@ -12,7 +12,7 @@ export function createBrainStage(host) {
   style.textContent = `
     .eisKnowledgeBrainStage[data-knowledge-brain] {
       pointer-events:none !important; background:transparent !important;
-      transition:width .46s ease,height .46s ease,left .46s ease,opacity 1s ease,visibility 0s 1s !important;
+      transition:width .46s ease,height .46s ease,left .46s ease,top .46s ease,opacity 1s ease,visibility 0s 1s !important;
     }
     .eisKnowledgeBrainStage[data-brain-phase="hero"],
     .eisKnowledgeBrainStage[data-brain-phase="thinking"],
@@ -28,6 +28,10 @@ export function createBrainStage(host) {
       transition:height .46s ease,min-height .46s ease !important;
     }
     [data-knowledge-brain-slot] > * { visibility:hidden !important; pointer-events:none !important; }
+    .wSkVaW_body[data-knowledge-brain-dock]::before {
+      content:''; display:block; flex:none;
+      height:var(--knowledge-brain-dock-height) !important;
+    }
     @media(prefers-reduced-motion:reduce) {
       .eisKnowledgeBrainStage[data-knowledge-brain],[data-knowledge-brain-slot] { transition:none !important; }
     }
@@ -40,6 +44,7 @@ export function createBrainStage(host) {
   let originalHeight = ''
   let originalMinHeight = ''
   let currentPhase = 'idle'
+  let compactTurn = false
   let activeTurn = null
   let anchor = null
   let sessionAnchor = null
@@ -47,6 +52,7 @@ export function createBrainStage(host) {
   let disposed = false
   const rows = new Map()
   const reservedBoxes = new Map()
+  let dockedBody = null
   let lastPlacement = null
   let lastClip = ''
   let appliedClip = ''
@@ -69,6 +75,10 @@ export function createBrainStage(host) {
     return Math.max(0, Math.floor(available))
   }
   const releaseRows = () => {
+    compactTurn = false
+    dockedBody?.removeAttribute('data-knowledge-brain-dock')
+    dockedBody?.style.removeProperty('--knowledge-brain-dock-height')
+    dockedBody = null
     for (const [row, saved] of rows) {
       row.removeAttribute('data-knowledge-brain-slot')
       if (saved.ariaHidden === null) row.removeAttribute('aria-hidden')
@@ -86,6 +96,8 @@ export function createBrainStage(host) {
   }
   const phase = createBrainPhase(next => {
     currentPhase = next
+    if (next === 'answering') compactTurn = true
+    else if (next === 'thinking') compactTurn = false
     host.dataset.brainPhase = next
     host.setAttribute('aria-hidden', String(!['thinking', 'answering'].includes(next)))
     scene.setMode(next)
@@ -166,13 +178,30 @@ export function createBrainStage(host) {
     const top = Math.max(bodyBounds.top, menu?.getBoundingClientRect().bottom || 0)
     const available = Math.max(0, Math.min(inputBounds.top - 8, bounds.bottom) - top)
     fullHeight = Math.max(144, Math.min(360, available - 16))
-    const compact = currentPhase === 'answering' || currentPhase === 'settling'
+    const compact = compactTurn && (currentPhase === 'answering' || currentPhase === 'settling')
+    // A non-scrolling strip keeps the exit animation visible during long
+    // answers without putting the compact brain on top of the transcript.
+    const compactHeight = Math.min(112, available / 3)
+    if (compact) {
+      if (dockedBody && dockedBody !== body) {
+        dockedBody.removeAttribute('data-knowledge-brain-dock')
+        dockedBody.style.removeProperty('--knowledge-brain-dock-height')
+      }
+      dockedBody = body
+      if (!body.hasAttribute('data-knowledge-brain-dock')) body.setAttribute('data-knowledge-brain-dock', '')
+      const height = `${Math.round(compactHeight + Math.max(0, top - bodyBounds.top))}px`
+      if (body.style.getPropertyValue('--knowledge-brain-dock-height') !== height) body.style.setProperty('--knowledge-brain-dock-height', height)
+    } else if (dockedBody) {
+      dockedBody.removeAttribute('data-knowledge-brain-dock')
+      dockedBody.style.removeProperty('--knowledge-brain-dock-height')
+      dockedBody = null
+    }
     for (const [row, saved] of rows) {
-      const rowHeight = row === anchor ? (compact ? 112 : fullHeight) : 0
+      const rowHeight = row === anchor && !compact ? fullHeight : 0
       const height = `${rowHeight}px`
       if (row.style.getPropertyValue('--knowledge-brain-slot-height') !== height) row.style.setProperty('--knowledge-brain-slot-height', height)
       // DSH hides completed reasoning via hidden=until-found. Reserve our
-      // compact replacement in that same inline box while the answer streams.
+      // replacement in that inline box until the compact dock takes over.
       const box = row.closest('[hidden]')
       if (box && root.contains(box)) {
         if (!reservedBoxes.has(box)) reservedBoxes.set(box, { height:box.style.getPropertyValue('min-height'), priority:box.style.getPropertyPriority('min-height') })
@@ -185,9 +214,9 @@ export function createBrainStage(host) {
       const box = anchor.closest('[hidden]') || anchor
       const rect = box.getBoundingClientRect()
       const width = compact ? Math.min(224, rect.width) : rect.width
-      placement = { left: rect.left + (rect.width - width) / 2, top: rect.top, width, height: compact ? 112 : fullHeight }
+      placement = { left: rect.left + (rect.width - width) / 2, top: compact ? top : rect.top, width, height: compact ? compactHeight : fullHeight }
       // The canvas must not float over the composer or toolbar when scrolling.
-      clip = `inset(${Math.max(0, top - rect.top)}px 0px ${Math.max(0, rect.top + placement.height - inputBounds.top + 8)}px 0px)`
+      clip = `inset(${Math.max(0, top - placement.top)}px 0px ${Math.max(0, placement.top + placement.height - inputBounds.top + 8)}px 0px)`
     }
     if (currentPhase === 'settling' && lastPlacement) {
       placement = lastPlacement
